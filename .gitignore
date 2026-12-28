@@ -17,6 +17,10 @@ captures/
 *.aab
 *.ap_
 
+# Release signing (never commit the keystore or its passwords)
+keystore.properties
+*.keystore
+
 # Misc
 .DS_Store
 *.log

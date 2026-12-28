@@ -1,3 +1,4 @@
+import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -10,6 +11,13 @@ plugins {
 // NDI support is optional. Enable it by adding ndi.sdk.dir to ~/.gradle/gradle.properties
 // (pointing at an extracted NDI SDK for Android, the folder containing include/ and lib/).
 val ndiSdkDir: String? = (findProperty("ndi.sdk.dir") as String?)?.takeIf { it.isNotBlank() }
+
+// Release signing: credentials live in keystore.properties (git-ignored).
+// Without that file the release buildType stays unsigned (e.g. fresh clones/CI).
+val keystorePropsFile = rootProject.file("keystore.properties")
+val keystoreProps = Properties().apply {
+    if (keystorePropsFile.exists()) keystorePropsFile.inputStream().use { load(it) }
+}
 
 android {
     namespace = "com.wolfplayz.obsremote"
@@ -39,11 +47,25 @@ android {
         }
     }
 
+    signingConfigs {
+        if (keystorePropsFile.exists()) {
+            create("release") {
+                storeFile = rootProject.file(keystoreProps.getProperty("storeFile", "release.keystore"))
+                storePassword = keystoreProps.getProperty("storePassword")
+                keyAlias = keystoreProps.getProperty("keyAlias")
+                keyPassword = keystoreProps.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            if (keystorePropsFile.exists()) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
         debug {
             applicationIdSuffix = ".debug"
